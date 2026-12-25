@@ -1,34 +1,30 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
-import { useAuthStore } from './store/authStore';
+import { Routes, Route, Navigate, Link } from 'react-router-dom';
 
 // Layouts
-import AuthLayout from './layouts/AuthLayout';
 import DashboardLayout from './layouts/DashboardLayout';
+import PublicLayout from './layouts/PublicLayout';
+
+// Public Pages
+import LandingPage from './pages/public/LandingPage';
+import PricingPage from './pages/public/PricingPage';
+import HowItComparesPage from './pages/public/HowItComparesPage';
+import TrustPage from './pages/public/TrustPage';
 
 // Auth Pages
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
-import PricingPage from './pages/auth/PricingPage';
-
-// Vehicle Owner Pages
-import VehicleOwnerDashboard from './pages/vehicle-owner/Dashboard';
-import TimelinePage from './pages/vehicle-owner/Timeline';
-import VehicleMaintenancePage from './pages/vehicle-owner/Maintenance';
-import EcoTipsPage from './pages/vehicle-owner/EcoTips';
-import VehicleGovernancePage from './pages/vehicle-owner/Governance';
 
 // Generator Owner Pages
 import GeneratorOwnerDashboard from './pages/generator-owner/Dashboard';
+import GeneratorControlPage from './pages/generator-owner/Control';
 import PerformancePage from './pages/generator-owner/Performance';
 import LogsPage from './pages/generator-owner/Logs';
-import GeneratorGovernancePage from './pages/generator-owner/Governance';
 
 // Industry Owner Pages
 import IndustryOwnerDashboard from './pages/industry-owner/Dashboard';
 import CompliancePage from './pages/industry-owner/Compliance';
 import AnomaliesPage from './pages/industry-owner/Anomalies';
 import OrganizationPage from './pages/industry-owner/Organization';
-import IndustryGovernancePage from './pages/industry-owner/Governance';
 
 // City Admin Pages
 import CityAdminDashboard from './pages/city-admin/Dashboard';
@@ -36,7 +32,6 @@ import WardAnalyticsPage from './pages/city-admin/WardAnalytics';
 import AlertsPage from './pages/city-admin/Alerts';
 import PolicyPage from './pages/city-admin/Policy';
 import PredictionsPage from './pages/city-admin/Predictions';
-import CityAdminGovernancePage from './pages/city-admin/Governance';
 
 // Shared Pages
 import DevicesPage from './pages/shared/DevicesPage';
@@ -50,18 +45,21 @@ import RoleRoute from './components/RoleRoute';
 import AccessibilityWidget from './components/AccessibilityWidget';
 
 function App() {
-    const { isAuthenticated, user } = useAuthStore();
-
     return (
         <>
             <AccessibilityWidget />
             <Routes>
-                {/* Public Routes */}
-                <Route element={<AuthLayout />}>
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/register" element={<RegisterPage />} />
+                {/* Public marketing pages */}
+                <Route element={<PublicLayout />}>
+                    <Route path="/home" element={<LandingPage />} />
                     <Route path="/pricing" element={<PricingPage />} />
+                    <Route path="/how-it-compares" element={<HowItComparesPage />} />
+                    <Route path="/trust" element={<TrustPage />} />
                 </Route>
+
+                {/* Auth — standalone layouts (match Login / Register UI) */}
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
 
                 {/* Protected Routes */}
                 <Route
@@ -71,23 +69,6 @@ function App() {
                         </ProtectedRoute>
                     }
                 >
-                    {/* Vehicle Owner Routes */}
-                    <Route
-                        path="/vehicle-owner/*"
-                        element={
-                            <RoleRoute allowedRoles={['vehicle_owner']}>
-                                <Routes>
-                                    <Route path="/" element={<VehicleOwnerDashboard />} />
-                                    <Route path="/timeline" element={<TimelinePage />} />
-                                    <Route path="/maintenance" element={<VehicleMaintenancePage />} />
-                                    <Route path="/tips" element={<EcoTipsPage />} />
-                                    <Route path="/devices" element={<DevicesPage />} />
-                                    <Route path="/governance" element={<VehicleGovernancePage />} />
-                                </Routes>
-                            </RoleRoute>
-                        }
-                    />
-
                     {/* Generator Owner Routes */}
                     <Route
                         path="/generator-owner/*"
@@ -97,9 +78,8 @@ function App() {
                                     <Route path="/" element={<GeneratorOwnerDashboard />} />
                                     <Route path="/performance" element={<PerformancePage />} />
                                     <Route path="/maintenance" element={<MaintenancePage />} />
-                                    <Route path="/control" element={<GeneratorOwnerDashboard />} />
+                                    <Route path="/control" element={<GeneratorControlPage />} />
                                     <Route path="/logs" element={<LogsPage />} />
-                                    <Route path="/governance" element={<GeneratorGovernancePage />} />
                                 </Routes>
                             </RoleRoute>
                         }
@@ -116,7 +96,6 @@ function App() {
                                     <Route path="/maintenance" element={<MaintenancePage />} />
                                     <Route path="/anomalies" element={<AnomaliesPage />} />
                                     <Route path="/organization" element={<OrganizationPage />} />
-                                    <Route path="/governance" element={<IndustryGovernancePage />} />
                                 </Routes>
                             </RoleRoute>
                         }
@@ -134,7 +113,6 @@ function App() {
                                     <Route path="/alerts" element={<AlertsPage />} />
                                     <Route path="/policy" element={<PolicyPage />} />
                                     <Route path="/predictions" element={<PredictionsPage />} />
-                                    <Route path="/governance" element={<CityAdminGovernancePage />} />
                                 </Routes>
                             </RoleRoute>
                         }
@@ -144,21 +122,7 @@ function App() {
                 {/* Default Redirect */}
                 <Route
                     path="/"
-                    element={
-                        isAuthenticated ? (
-                            <Navigate
-                                to={
-                                    user?.role === 'vehicle_owner' ? '/vehicle-owner' :
-                                        user?.role === 'generator_owner' ? '/generator-owner' :
-                                            user?.role === 'industry_owner' ? '/industry-owner' :
-                                                '/city-admin'
-                                }
-                                replace
-                            />
-                        ) : (
-                            <Navigate to="/login" replace />
-                        )
-                    }
+                    element={<Navigate to="/home" replace />}
                 />
 
                 {/* 404 */}
@@ -167,7 +131,7 @@ function App() {
                         <div className="text-center">
                             <h1 className="text-6xl font-black text-gray-200 dark:text-gray-700">404</h1>
                             <p className="text-xl font-semibold text-gray-600 dark:text-gray-400 mt-2">Page not found</p>
-                            <a href="/" className="mt-4 inline-block text-primary-600 hover:underline">Go to Dashboard</a>
+                            <Link to="/" className="mt-4 inline-block text-primary-600 hover:underline">Go to Dashboard</Link>
                         </div>
                     </div>
                 } />

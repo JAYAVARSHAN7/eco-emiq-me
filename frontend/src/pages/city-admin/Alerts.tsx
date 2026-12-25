@@ -4,10 +4,9 @@
  * Alerts are generated when AQI > 100, PM2.5 > 60, CO > 20, NOx > 1.0
  */
 import { useState, useEffect, useCallback } from 'react';
-import { AlertTriangle, Bell, CheckCircle, Filter, RefreshCw, MessageSquare } from 'lucide-react';
+import { AlertTriangle, CheckCircle, RefreshCw, MessageSquare } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
-
-const ML_BASE = '/ml-api';
+import { ML_BASE } from '../../config/api';
 
 interface Alert {
     type: string;
@@ -67,7 +66,7 @@ export default function AlertsPage() {
 
     useEffect(() => {
         fetchAlerts();
-        const interval = setInterval(fetchAlerts, 15000);
+        const interval = setInterval(fetchAlerts, 3000);
         return () => clearInterval(interval);
     }, []);
 

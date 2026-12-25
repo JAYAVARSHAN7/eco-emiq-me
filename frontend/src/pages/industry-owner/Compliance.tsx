@@ -5,14 +5,15 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { CheckCircle, XCircle, AlertTriangle, FileText, Shield, RefreshCw, Download, TrendingUp } from 'lucide-react';
+import { CheckCircle, XCircle, AlertTriangle, Shield, RefreshCw, Download } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
+import ViolationCard, { ViolationData } from '../../components/emiq/ViolationCard';
+import ReductionRecommendationsPanel from '../../components/emiq/ReductionRecommendationsPanel';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-    PieChart, Pie, Cell, LineChart, Line, Legend, ReferenceLine
+    PieChart, Pie, Cell, Legend, ReferenceLine
 } from 'recharts';
-
-const ML_BASE = '/ml-api';
+import { ML_BASE } from '../../config/api';
 
 // CPCB (Central Pollution Control Board) limits for industrial emissions
 const CPCB_LIMITS = {
@@ -23,10 +24,10 @@ const CPCB_LIMITS = {
 
 // Industrial chambers mapped to wards (simulation-based)
 const CHAMBER_WARD_MAP = [
-    { chamber: 'Boiler Unit A', ward_id: 'dhantoli', device_id: 'IND-A01', capacity: '4 MW' },
-    { chamber: 'Exhaust Line B', ward_id: 'sadar', device_id: 'IND-B02', capacity: '2.5 MW' },
-    { chamber: 'Stack C (Main)', ward_id: 'dhantoli', device_id: 'IND-C03', capacity: '6 MW' },
-    { chamber: 'Furnace D', ward_id: 'dharampeth', device_id: 'IND-D04', capacity: '3 MW' },
+    { chamber: 'Boiler Unit A', ward_id: 'porur', device_id: 'IND-A01', capacity: '4 MW' },
+    { chamber: 'Exhaust Line B', ward_id: 't_nagar', device_id: 'IND-B02', capacity: '2.5 MW' },
+    { chamber: 'Stack C (Main)', ward_id: 'velachery', device_id: 'IND-C03', capacity: '6 MW' },
+    { chamber: 'Furnace D', ward_id: 'mylapore', device_id: 'IND-D04', capacity: '3 MW' },
 ];
 
 interface ComplianceRecord {
@@ -47,6 +48,7 @@ export default function CompliancePage() {
     const [loading, setLoading] = useState(true);
     const [lastUpdate, setLastUpdate] = useState(new Date());
     const [showExport, setShowExport] = useState(false);
+    const [violations, setViolations] = useState<Record<string, ViolationData>>({});
     const { t } = useLanguage();
 
     const fetchCompliance = useCallback(async () => {
@@ -93,6 +95,33 @@ export default function CompliancePage() {
 
             setRecords(newRecords);
             setLastUpdate(new Date());
+
+            // Fetch violation classifier + explainer for non-compliant chambers
+            const vMap: Record<string, ViolationData> = {};
+            for (const r of newRecords) {
+                if (r.overall === 'compliant') continue;
+                try {
+                    const vRes = await fetch(`${ML_BASE}/predict/violation`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            device_id: r.device_id,
+                            device_type: 'industrial',
+                            features: {
+                                co_ppm: r.co,
+                                no2_ppm: r.nox,
+                                nh3_ppm: r.co * 0.25,
+                                pm25_ugm3: r.pm25,
+                                pm10_ugm3: r.pm25 * 1.6,
+                                exhaust_flow_rate: 0.25,
+                                gas_density: 1.2,
+                            },
+                        }),
+                    });
+                    if (vRes.ok) vMap[r.device_id] = await vRes.json();
+                } catch { /* skip */ }
+            }
+            setViolations(vMap);
         } catch (e) {
             console.error('Compliance fetch failed:', e);
         } finally {
@@ -102,7 +131,7 @@ export default function CompliancePage() {
 
     useEffect(() => {
         fetchCompliance();
-        const interval = setInterval(fetchCompliance, 10000);
+        const interval = setInterval(fetchCompliance, 3000);
         return () => clearInterval(interval);
     }, []);
 
@@ -238,6 +267,18 @@ export default function CompliancePage() {
                     </ResponsiveContainer>
                 </div>
             </div>
+
+            {/* AI violation cards for flagged chambers */}
+            {Object.keys(violations).length > 0 && (
+                <div className="space-y-4">
+                    <h2 className="text-xl font-semibold text-gray-900 dark:text-white">AI Compliance Analysis</h2>
+                    {records.filter(r => violations[r.device_id]).map(r => (
+                        <ViolationCard key={r.device_id} data={violations[r.device_id]} userRole="industry_owner" />
+                    ))}
+                </div>
+            )}
+
+            <ReductionRecommendationsPanel deviceId="IND-A01" deviceType="industrial" />
 
             {/* Detailed Table */}
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">

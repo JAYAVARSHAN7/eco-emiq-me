@@ -4,14 +4,13 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { Building, CheckCircle, XCircle, AlertTriangle, Users, FileText, RefreshCw, Flame, BrainCircuit } from 'lucide-react';
+import { Building, CheckCircle, AlertTriangle, Users, FileText, RefreshCw, Flame, BrainCircuit } from 'lucide-react';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
     PieChart, Pie, Cell, LineChart, Line, Legend
 } from 'recharts';
 import SensorConfidenceBadge from '../../components/shared/SensorConfidenceBadge';
-
-const ML_BASE = '/ml-api';
+import { ML_BASE } from '../../config/api';
 
 interface DeviceConfidence {
     confidence_score: number;
@@ -137,7 +136,7 @@ export default function IndustryOwnerDashboard() {
                 };
             }));
             setLastUpdate(new Date());
-        }, 5000);
+        }, 2000);
         return () => clearInterval(interval);
     }, []);
 
