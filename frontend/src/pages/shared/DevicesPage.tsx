@@ -1,6 +1,7 @@
+import PageHeading from '@/components/shared/PageHeading';
 /**
  * Shared Devices Page
- * Used by both vehicle-owner and city-admin
+ * Used by generator owners and city admins
  */
 import { Wifi, Battery, Activity, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
@@ -32,10 +33,10 @@ export default function DevicesPage() {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between flex-wrap gap-3">
-                <div>
-                    <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Devices</h1>
-                    <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">{DEVICES.filter(d => d.status === 'online').length} / {DEVICES.length} devices online</p>
-                </div>
+                <PageHeading
+                    title="Devices"
+                    description={<>{DEVICES.filter(d => d.status === 'online').length} / {DEVICES.length} devices online</>}
+                />
                 <div className="flex items-center gap-3">
                     <select value={filter} onChange={e => setFilter(e.target.value)} className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white">
                         <option value="all">All Devices</option>

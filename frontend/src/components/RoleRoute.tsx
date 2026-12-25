@@ -4,11 +4,11 @@
  */
 
 import { Navigate } from 'react-router-dom';
-import { useAuthStore } from '../store/authStore';
+import { useAuthStore, type User } from '../store/authStore';
 
 interface RoleRouteProps {
     children: React.ReactNode;
-    allowedRoles: string[];
+    allowedRoles: readonly User['role'][];
 }
 
 export default function RoleRoute({ children, allowedRoles }: RoleRouteProps) {

@@ -1,228 +1,78 @@
-WEBSITE LINK - https://eco-emiq.vercel.app/login
+# EMIQ
 
-# EcoTronics - Carbon Emission Monitoring Platform
+**Emissions intelligence for teams that operate real-world assets.**
 
-## 🌍 Vision
-A local-first, multi-role carbon emission monitoring and management platform that empowers vehicles, generators, industries, and city authorities to track, analyze, and reduce their carbon footprint.
+EMIQ (EcoTronics) brings emissions monitoring, sensor confidence, anomaly detection, and maintenance planning into one role-based workspace. It is built to help teams move from “something changed” to “here is what needs attention.”
 
-## 🎯 Phase 0 - Core Principles
+[![Frontend build](https://github.com/JAYAVARSHAN7/eco-emiq-me/actions/workflows/frontend-build.yml/badge.svg?branch=main)](https://github.com/JAYAVARSHAN7/eco-emiq-me/actions/workflows/frontend-build.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-### Local-First Architecture
-- **Edge Processing**: Devices perform real-time emission calculations locally
-- **Local Storage**: Recent data buffered on device (last 24-48 hours)
-- **Cloud Aggregation**: Backend only for multi-device analytics and ML insights
-- **Offline Capable**: Core functionality works without internet connectivity
+**[Open the live demo](https://eco-emiq.vercel.app/)** · **[Explore the repository](https://github.com/JAYAVARSHAN7/eco-emiq-me)**
 
-### Four User Roles
-1. **Vehicle Owner** - Track personal vehicle emissions, get eco-driving tips
-2. **Generator Owner** - Monitor backup generator usage and efficiency
-3. **Industry Owner** - Manage fleet/facility emissions, compliance reporting
-4. **City/Authority Admin** - Aggregate city-wide data, policy insights, alerts
+## Product highlights
 
-### Technical Pillars
-- **Security**: JWT authentication, role-based access control (RBAC)
-- **Testability**: Unit tests for all core modules, integration tests
-- **Modularity**: Microservices architecture, clear separation of concerns
-- **Observability**: Structured logging, health checks, metrics
+- Role-based workspaces for generator operators, industrial teams, and city administrators.
+- An emissions-intelligence landing experience with a prioritized example attention queue.
+- Operational views for compliance, anomalies, maintenance, alerts, ward analytics, and predictions.
+- Supporting services for authentication, machine-learning models, notifications, and geographic heatmaps.
+- Edge-device firmware and shared measurement types for an end-to-end IoT direction.
 
-## 🏗️ System Architecture
+The frontend includes mock-data hooks for demo and development use. Live device integrations depend on the configured services and are not implied by the sample dashboards.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    EDGE DEVICES (Local-First)                │
-├─────────────────────────────────────────────────────────────┤
-│  • Vehicle OBD-II Reader    • Generator Monitor              │
-│  • Industrial Sensor Array  • Air Quality Stations           │
-│                                                               │
-│  [Local Processing Engine]                                   │
-│  ├─ Emission Calculation                                     │
-│  ├─ Local Buffer (24-48h)                                    │
-│  ├─ Spike Detection                                          │
-│  └─ Offline Queue                                            │
-└─────────────────────────────────────────────────────────────┘
-                            ↕ HTTPS/MQTT
-┌─────────────────────────────────────────────────────────────┐
-│                     BACKEND SERVICES (Cloud)                 │
-├─────────────────────────────────────────────────────────────┤
-│  API Gateway (Kong/Nginx)                                    │
-│  ├─ Rate Limiting                                            │
-│  ├─ JWT Validation                                           │
-│  └─ Request Routing                                          │
-│                                                               │
-│  Microservices:                                              │
-│  ├─ Auth Service (JWT, RBAC)                                 │
-│  ├─ Device Service (Registration, Management)                │
-│  ├─ Data Ingestion Service (Time-series DB)                  │
-│  ├─ Analytics Service (Aggregation, ML)                      │
-│  ├─ Alert Service (Threshold monitoring)                     │
-│  └─ Reporting Service (Compliance, Insights)                 │
-│                                                               │
-│  Data Layer:                                                 │
-│  ├─ PostgreSQL (Users, Devices, Metadata)                    │
-│  ├─ TimescaleDB (Time-series emission data)                  │
-│  ├─ Redis (Cache, Sessions)                                  │
-│  └─ S3/MinIO (Reports, Logs)                                 │
-└─────────────────────────────────────────────────────────────┘
-                            ↕ WebSocket/REST
-┌─────────────────────────────────────────────────────────────┐
-│                    WEB DASHBOARD (React)                     │
-├─────────────────────────────────────────────────────────────┤
-│  Role-Based Interfaces:                                      │
-│  ├─ Vehicle Owner Dashboard                                  │
-│  ├─ Generator Owner Dashboard                                │
-│  ├─ Industry Owner Dashboard                                 │
-│  └─ City Admin Dashboard                                     │
-└─────────────────────────────────────────────────────────────┘
+## Architecture
+
+```text
+React + TypeScript dashboard
+       │
+       ├── Auth service (TypeScript, Prisma)
+       ├── ML service (Python, FastAPI, scikit-learn)
+       ├── Notification and heatmap services (Python)
+       └── Edge firmware (PlatformIO / ESP32)
 ```
 
-## 📁 Project Structure
+The repository is organized as independently runnable parts:
 
-```
-ecotronics/
-├── edge-device/              # Local-first device firmware/software
-│   ├── src/
-│   │   ├── sensors/          # Sensor drivers (OBD-II, air quality)
-│   │   ├── processing/       # Local emission calculation engine
-│   │   ├── storage/          # Local buffer management
-│   │   └── sync/             # Cloud sync when online
-│   └── tests/
-│
-├── backend/                  # Cloud microservices
-│   ├── auth-service/
-│   │   ├── src/
-│   │   └── tests/
-│   ├── device-service/
-│   ├── data-ingestion-service/
-│   ├── analytics-service/
-│   ├── alert-service/
-│   └── reporting-service/
-│
-├── frontend/                 # React web dashboard
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   │   ├── VehicleOwner/
-│   │   │   ├── GeneratorOwner/
-│   │   │   ├── IndustryOwner/
-│   │   │   └── CityAdmin/
-│   │   ├── hooks/
-│   │   ├── services/
-│   │   └── utils/
-│   ├── public/
-│   └── public/
-│
-├── shared/                   # Shared libraries and types
-│   ├── types/
-│   ├── constants/
-│   └── utils/
-│
-├── infrastructure/           # DevOps and deployment
-│   ├── kubernetes/
-│   ├── terraform/
-│   └── monitoring/
-│
-├── docs/                     # Documentation
-│   ├── architecture/
-│   ├── api/
-│   └── deployment/
-│
-└── scripts/                  # Utility scripts
-    ├── setup.sh
-    └── demo.sh
-```
+| Path                    | Responsibility                                             |
+| ----------------------- | ---------------------------------------------------------- |
+| `frontend/`             | React application, public pages, and role-based dashboards |
+| `backend/auth-service/` | Authentication API, JWT, and role-based access             |
+| `ml-service/`           | Anomaly, forecasting, and maintenance models/API           |
+| `notification-service/` | Notification rules and email/MQTT integrations             |
+| `heatmap-service/`      | Geographic aggregation and air-quality visualization       |
+| `edge-device/`          | Embedded firmware and sensor processing                    |
+| `shared/`               | Shared TypeScript types                                    |
+| `tests/`                | Python unit, integration, and load tests                   |
+| `docs/`                 | Architecture documentation                                 |
 
-## 🚀 Quick Start
+## Run the frontend
 
-### Prerequisites
-- Node.js 18+
-- PostgreSQL 14+
-- Redis 7+
-
-### Development Setup
+**Requirements:** Node.js 18 or newer and npm 9 or newer.
 
 ```bash
-# Clone repository
-git clone <repo-url>
-cd ecotronics
-
-# Install dependencies
-npm install
-
-# Start backend
-cd backend
-npm install
+git clone https://github.com/JAYAVARSHAN7/eco-emiq-me.git
+cd eco-emiq-me/frontend
+npm ci
 npm run dev
-
-# Start frontend (in a new terminal)
-cd ../frontend
-npm install
-npm run dev
-
-# Run tests
-npm test
 ```
 
-## 🎭 Demo Scenarios
+Vite prints the local URL when the development server starts. To create and preview a production build:
 
-Each phase will include demoable artifacts:
+```bash
+npm run lint
+npm run build
+npm run preview
+```
 
-### Phase 1 Demo: Single Vehicle Owner
-- Register device (simulated OBD-II)
-- View real-time emissions
-- See local vs cloud data sync
-- Generate daily report
+Service-specific configuration examples are in each service's `.env.example` or README. Do not commit local credentials or environment files.
 
-### Phase 2 Demo: Multi-Role
-- Vehicle owner tracks personal car
-- Generator owner monitors backup power
-- Industry owner manages fleet
-- City admin views aggregated data
+## Built with
 
-### Phase 3 Demo: Advanced Analytics
-- ML-based anomaly detection
-- Predictive maintenance alerts
-- Compliance reporting
-- City-wide heatmaps
+React · TypeScript · Vite · Tailwind CSS · React Router · Recharts · Node.js · Prisma · Python · FastAPI · scikit-learn · PlatformIO
 
-## 🔐 Security
+## Project status
 
-- **Authentication**: JWT tokens with refresh mechanism
-- **Authorization**: Role-based access control (RBAC)
-- **Data Encryption**: TLS 1.3 in transit, AES-256 at rest
-- **API Security**: Rate limiting, input validation, CORS
-- **Audit Logging**: All sensitive operations logged
+This is an actively developed portfolio project. The repository combines a working frontend and service implementations with demo/mock data in selected flows; check each service's documentation and configuration before using it as a production system.
 
-## 📊 Testing Strategy
+## License
 
-- **Unit Tests**: Jest for all business logic (>80% coverage)
-- **Integration Tests**: Supertest for API endpoints
-- **E2E Tests**: Playwright for critical user flows
-- **Load Tests**: k6 for performance validation
-- **Security Tests**: OWASP ZAP for vulnerability scanning
-
-## 📈 Monitoring & Observability
-
-- **Logging**: Structured JSON logs (Winston/Pino)
-- **Metrics**: Prometheus + Grafana
-- **Tracing**: OpenTelemetry
-- **Alerting**: PagerDuty/Slack integration
-
-## 🌱 Roadmap
-
-- **Phase 1**: Core edge processing + single role (Vehicle Owner)
-- **Phase 2**: Multi-role support + RBAC
-- **Phase 3**: Advanced analytics + ML models
-- **Phase 4**: Mobile apps + IoT integration
-- **Phase 5**: Blockchain for carbon credits
-
-## 📄 License
-
-MIT License - See LICENSE file for details
-
-## 🤝 Contributing
-
-See CONTRIBUTING.md for development guidelines
-
----
-
-**Built with ❤️ for a sustainable future**
+Released under the [MIT License](LICENSE).

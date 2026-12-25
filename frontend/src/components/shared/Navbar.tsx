@@ -3,10 +3,9 @@
  * Top navigation bar with user profile, language switcher, and logout
  */
 
-import { useAuthStore } from '../../store/authStore';
+import { useAuthStore, type User as AuthUser } from '../../store/authStore';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Menu, LogOut, User } from 'lucide-react';
-import { NotificationBell } from '../../pages/vehicle-owner/Dashboard';
 import { useNavigate } from 'react-router-dom';
 
 export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
@@ -19,14 +18,13 @@ export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
         navigate('/login', { replace: true });
     };
 
-    const getRoleBadge = (role: string) => {
-        const badges: any = {
-            vehicle_owner: { label: t('vehicle_owner'), color: 'bg-blue-100 text-blue-700' },
+    const getRoleBadge = (role: AuthUser['role']) => {
+        const badges = {
             generator_owner: { label: 'Generator Owner', color: 'bg-green-100 text-green-700' },
             industry_owner: { label: t('industry_owner'), color: 'bg-purple-100 text-purple-700' },
             city_admin: { label: t('city_admin'), color: 'bg-orange-100 text-orange-700' },
         };
-        return badges[role] || badges.vehicle_owner;
+        return badges[role] || badges.generator_owner;
     };
 
     const badge = user ? getRoleBadge(user.role) : null;
@@ -69,16 +67,7 @@ export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
                     >
                         தமிழ்
                     </button>
-                    <button
-                        onClick={() => setLanguage('hi')}
-                        className={`px-3 py-1 rounded-md text-sm font-medium transition-all ${language === 'hi' ? 'bg-white dark:bg-gray-600 shadow-sm text-primary-600 dark:text-white' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}
-                    >
-                        हिंदी
-                    </button>
                 </div>
-
-                {/* Notifications */}
-                <NotificationBell />
 
                 {/* User Menu */}
                 <div className="flex items-center gap-3 px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer transition-colors border border-transparent hover:border-gray-200 dark:hover:border-gray-600">

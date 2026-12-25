@@ -1,3 +1,4 @@
+import PageHeading from '@/components/shared/PageHeading';
 /**
  * City Admin - Ward Analytics Page
  * Fetches correlated ward data from simulation engine
@@ -5,8 +6,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Legend } from 'recharts';
 import { MapPin, RefreshCw } from 'lucide-react';
-
-const ML_BASE = '/ml-api';
+import { ML_BASE } from '../../config/api';
 
 interface WardState {
     ward_id: string;
@@ -27,7 +27,7 @@ interface WardState {
     wind_speed: number;
     devices: number;
     online_devices: number;
-    alerts: any[];
+    alerts: unknown[];
     risk_level: string;
     traffic_load: number;
 }
@@ -37,7 +37,7 @@ const COLORS = ['#1890ff', '#ff4d4f', '#52c41a', '#faad14', '#722ed1'];
 export default function WardAnalyticsPage() {
     const [wards, setWards] = useState<WardState[]>([]);
     const [selected, setSelected] = useState<WardState | null>(null);
-    const [trends, setTrends] = useState<any[]>([]);
+    const [trends, setTrends] = useState<Record<string, string | number>[]>([]);
     const [loading, setLoading] = useState(true);
 
     const fetchData = useCallback(async () => {
@@ -67,7 +67,7 @@ export default function WardAnalyticsPage() {
 
     useEffect(() => {
         fetchData();
-        const interval = setInterval(fetchData, 10000);
+        const interval = setInterval(fetchData, 2000);
         return () => clearInterval(interval);
     }, []);
 
@@ -82,10 +82,10 @@ export default function WardAnalyticsPage() {
 
     return (
         <div className="space-y-6">
-            <div>
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Ward Analytics</h1>
-                <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">Detailed per-ward emission and air quality analysis — powered by simulation engine</p>
-            </div>
+            <PageHeading
+                title="Ward Analytics"
+                description="Detailed per-ward emission and air quality analysis — powered by simulation engine"
+            />
 
             {/* Ward Selector Row */}
             <div className="flex gap-3 flex-wrap">
@@ -111,6 +111,7 @@ export default function WardAnalyticsPage() {
                     { label: 'PM4.0', val: `${selected.pm4_0} μg/m³` },
                     { label: 'PM10.0', val: `${selected.pm10_0} μg/m³` },
                     { label: 'CO', val: `${selected.co} ppm` },
+                    { label: 'NOx', val: `${selected.nox} ppm` },
                     { label: 'NH3', val: `${selected.nh3} ppm` },
                     { label: 'NO2', val: `${selected.no2} ppm` },
                     { label: 'Carbon Footprint', val: `${selected.carbon_footprint} kg CO₂e` },
@@ -143,7 +144,7 @@ export default function WardAnalyticsPage() {
             {/* Line chart - Throughout the day */}
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
                 <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-                    Today's AQI by Ward
+                    Today&apos;s AQI by Ward
                     <span className="text-xs text-gray-400 ml-3 font-normal">Values correlate with traffic rush hours</span>
                 </h2>
                 <ResponsiveContainer width="100%" height={280}>

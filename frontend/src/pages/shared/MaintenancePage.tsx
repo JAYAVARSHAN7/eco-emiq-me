@@ -1,3 +1,4 @@
+import PageHeading from '@/components/shared/PageHeading';
 /**
  * Shared Maintenance Page
  * Used by generator-owner, industry-owner
@@ -25,10 +26,10 @@ export default function MaintenancePage() {
 
     return (
         <div className="space-y-6">
-            <div>
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Maintenance Schedule</h1>
-                <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">Track and book preventive and corrective maintenance</p>
-            </div>
+            <PageHeading
+                title="Maintenance Schedule"
+                description="Track and book preventive and corrective maintenance"
+            />
 
             {overdue > 0 && (
                 <div className="bg-danger-50 dark:bg-danger-900/20 border border-danger-300 rounded-xl p-4 flex items-center gap-3">

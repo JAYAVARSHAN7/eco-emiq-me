@@ -1,3 +1,4 @@
+import PageHeading from '@/components/shared/PageHeading';
 /**
  * City Admin – Policy Page
  */
@@ -89,10 +90,10 @@ export default function PolicyPage() {
 
     return (
         <div className="space-y-6">
-            <div>
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Policy Configuration</h1>
-                <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">Manage city-wide emission policies and alert thresholds</p>
-            </div>
+            <PageHeading
+                title="Policy Configuration"
+                description="Manage city-wide emission policies and alert thresholds"
+            />
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
                 <div className="flex items-center gap-3 mb-6">
                     <FileText className="w-5 h-5 text-primary-600" />

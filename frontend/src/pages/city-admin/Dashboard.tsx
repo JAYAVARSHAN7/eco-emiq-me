@@ -1,3 +1,4 @@
+import MetricCard from '@/components/shared/MetricCard';
 /**
  * City Admin Dashboard
  * Fetches ALL data from the physics-based simulation engine (ML API)
@@ -6,24 +7,31 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { MapPin, Wifi, AlertTriangle, TrendingUp, BarChart3, RefreshCw, Download, Wind, Thermometer, Droplets, Flame, BrainCircuit } from 'lucide-react';
+import { MapPin, Wifi, AlertTriangle, TrendingUp, BarChart3, RefreshCw, Download, Flame, BrainCircuit } from 'lucide-react';
 import {
     LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
     ResponsiveContainer, AreaChart, Area, Legend
 } from 'recharts';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import CarbonImpactCalculator from '../../components/emiq/CarbonImpactCalculator';
+import { ML_BASE } from '../../config/api';
 
-// Fix Leaflet default icon issue (avoids broken image module imports)
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-    iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-    iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-    shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+// Fix Leaflet default icon issue
+import icon from 'leaflet/dist/images/marker-icon.png';
+import iconShadow from 'leaflet/dist/images/marker-shadow.png';
+
+const DefaultIcon = L.icon({
+    iconUrl: icon,
+    shadowUrl: iconShadow,
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+    tooltipAnchor: [16, -28],
+    shadowSize: [41, 41]
 });
 
-const ML_BASE = '/ml-api';
+L.Marker.prototype.options.icon = DefaultIcon;
 
 interface SensorConfidence {
     device_id: string;
@@ -50,7 +58,7 @@ interface WardState {
     wind_speed: number;
     devices: number;
     online_devices: number;
-    alerts: any[];
+    alerts: unknown[];
     risk_level: string;
     traffic_load: number;
     sensor_confidence?: SensorConfidence;
@@ -66,7 +74,7 @@ interface CitySnapshot {
     city_carbon_footprint: number;
     drift_intelligence_score: number;
     wards: WardState[];
-    alerts: any[];
+    alerts: unknown[];
 }
 
 interface HourlyPoint {
@@ -83,8 +91,9 @@ export default function CityAdminDashboard() {
     const [hourlyTrend, setHourlyTrend] = useState<HourlyPoint[]>([]);
     const [lastUpdated, setLastUpdated] = useState(new Date());
     const [refreshing, setRefreshing] = useState(false);
-    const [forecast, setForecast] = useState<any[]>([]);
+    const [forecast, setForecast] = useState<{ time: string; aqi: number }[]>([]);
     const [deviceConfidences, setDeviceConfidences] = useState<Record<string, SensorConfidence>>({});
+    const [connectionError, setConnectionError] = useState('');
     const mapRef = useRef<L.Map | null>(null);
     const mapContainerRef = useRef<HTMLDivElement | null>(null);
     const markersRef = useRef<L.Marker[]>([]);
@@ -138,6 +147,7 @@ export default function CityAdminDashboard() {
             if (cityRes.ok) {
                 const data: CitySnapshot = await cityRes.json();
                 setCity(data);
+                setConnectionError('');
 
                 // Fetch sensor confidence for each ward
                 data.wards.forEach(ward => {
@@ -150,19 +160,22 @@ export default function CityAdminDashboard() {
                     const updated = data.wards.find(w => w.ward_id === selectedWard.ward_id);
                     if (updated) setSelectedWard(updated);
                 }
+            } else {
+                setConnectionError(`ML service returned ${cityRes.status}. Retrying…`);
             }
 
             if (forecastRes.ok) {
                 const fData = await forecastRes.json();
                 setForecast([
                     { time: 'Now', aqi: Math.round(fData.current_aqi) },
-                    ...fData.forecasts.map((f: any) => ({ time: `+${f.hour}h`, aqi: Math.round(f.aqi) }))
+                    ...fData.forecasts.map((f: { hour: number; aqi: number }) => ({ time: `+${f.hour}h`, aqi: Math.round(f.aqi) }))
                 ]);
             }
 
             setLastUpdated(new Date());
         } catch (e) {
             console.error('Failed to fetch city data:', e);
+            setConnectionError('Cannot reach ML service. Check that emiq-ml is running.');
         }
     }, [selectedWard, fetchSensorConfidence]);
 
@@ -177,117 +190,59 @@ export default function CityAdminDashboard() {
     // Auto-refresh every 8 seconds
     useEffect(() => {
         fetchData();
-        const interval = setInterval(fetchData, 8000);
+        const interval = setInterval(fetchData, 2000);
         return () => clearInterval(interval);
     }, []);
-
-    // Ensure map stays visible and properly sized when data updates
-    useEffect(() => {
-        if (mapRef.current) {
-            setMapInitialized(true);
-            // Invalidate size when city data updates
-            setTimeout(() => {
-                if (mapRef.current) {
-                    mapRef.current.invalidateSize();
-                }
-            }, 50);
-        }
-    }, [city]);
 
     // Fetch hourly trend when selected ward changes
     useEffect(() => {
         if (selectedWard) fetchHourly(selectedWard.ward_id);
-    }, [selectedWard?.ward_id]);
+    }, [selectedWard?.ward_id, fetchHourly]);
 
-    // Initialize Leaflet map - simplified and reliable
+    // Initialize Leaflet map once city data (and map container) are available
     useEffect(() => {
-        // If map already exists, just ensure it's visible
+        if (!city || !mapContainerRef.current) return;
+
         if (mapRef.current) {
             setMapInitialized(true);
-            return;
+            const t = setTimeout(() => mapRef.current?.invalidateSize(), 80);
+            return () => clearTimeout(t);
         }
 
-        // Wait for container to be ready
-        const initMap = () => {
-            if (!mapContainerRef.current) {
-                return false;
-            }
+        let cancelled = false;
+        try {
+            const map = L.map(mapContainerRef.current, {
+                center: [13.0827, 80.2707],
+                zoom: 11,
+                zoomControl: true,
+            });
 
-            // Don't initialize if map already exists
-            if (mapRef.current) {
-                setMapInitialized(true);
-                return true;
-            }
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19,
+            }).addTo(map);
 
-            try {
-                // Initialize map centered on Chennai
-                const map = L.map(mapContainerRef.current, {
-                    center: [13.0827, 80.2707], // Chennai coordinates
-                    zoom: 11,
-                    zoomControl: true,
-                });
+            mapRef.current = map;
+            if (!cancelled) setMapInitialized(true);
 
-                // Add OpenStreetMap tile layer
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '© OpenStreetMap contributors',
-                    maxZoom: 19,
-                }).addTo(map);
-
-                mapRef.current = map;
-
-                // Set initialized immediately
-                setMapInitialized(true);
-
-                // Invalidate size after map is created
-                setTimeout(() => {
-                    if (mapRef.current) {
-                        mapRef.current.invalidateSize();
-                    }
-                }, 100);
-
-                return true;
-            } catch (error) {
-                console.error('Error initializing map:', error);
-                return false;
-            }
-        };
-
-        // Try to initialize immediately
-        if (!initMap()) {
-            // If failed, retry after a short delay
-            const timer = setTimeout(() => {
-                if (!mapRef.current && mapContainerRef.current) {
-                    initMap();
-                } else if (mapRef.current) {
-                    setMapInitialized(true);
-                }
-            }, 200);
-
-            // Fallback: clear loading state after 3 seconds even if map didn't initialize
-            const fallbackTimer = setTimeout(() => {
-                if (mapRef.current) {
-                    setMapInitialized(true);
-                }
-            }, 3000);
-
-            return () => {
-                clearTimeout(timer);
-                clearTimeout(fallbackTimer);
-            };
+            setTimeout(() => {
+                if (!cancelled && mapRef.current) mapRef.current.invalidateSize();
+            }, 100);
+            setTimeout(() => {
+                if (!cancelled && mapRef.current) mapRef.current.invalidateSize();
+            }, 400);
+        } catch (error) {
+            console.error('Error initializing map:', error);
         }
 
-        // Handle window resize
-        const handleResize = () => {
-            if (mapRef.current) {
-                mapRef.current.invalidateSize();
-            }
-        };
+        const handleResize = () => mapRef.current?.invalidateSize();
         window.addEventListener('resize', handleResize);
 
         return () => {
+            cancelled = true;
             window.removeEventListener('resize', handleResize);
         };
-    }, []);
+    }, [city]);
 
     // Update map with ward data
     useEffect(() => {
@@ -516,7 +471,6 @@ export default function CityAdminDashboard() {
     };
 
     const aqiColor = (aqi: number) => aqi <= 50 ? 'text-success-600' : aqi <= 100 ? 'text-warning-600' : 'text-danger-600';
-    const aqiBg = (aqi: number) => aqi <= 50 ? 'bg-success-400/70' : aqi <= 100 ? 'bg-warning-400/70' : 'bg-danger-400/70';
     const badgeColor = (aqi: number) => aqi <= 50 ? 'bg-success-100 text-success-700' : aqi <= 100 ? 'bg-warning-100 text-warning-700' : 'bg-danger-100 text-danger-700';
     const aqiLabel = (aqi: number) => {
         if (aqi <= 50) return t('aqi_good');
@@ -526,9 +480,22 @@ export default function CityAdminDashboard() {
 
     if (!city) {
         return (
-            <div className="flex items-center justify-center py-20">
-                <RefreshCw className="w-8 h-8 text-primary-600 animate-spin" />
-                <span className="ml-3 text-gray-500">{t('connecting_simulation')}</span>
+            <div className="flex flex-col items-center justify-center py-20 gap-3">
+                <div className="flex items-center">
+                    <RefreshCw className={`w-8 h-8 text-primary-600 ${connectionError ? '' : 'animate-spin'}`} />
+                    <span className="ml-3 text-gray-500">
+                        {connectionError || t('connecting_simulation')}
+                    </span>
+                </div>
+                {connectionError && (
+                    <button
+                        type="button"
+                        onClick={() => { setConnectionError(''); fetchData(); }}
+                        className="px-4 py-2 text-sm font-medium rounded-lg bg-primary-600 text-white hover:bg-primary-700"
+                    >
+                        Retry connection
+                    </button>
+                )}
             </div>
         );
     }
@@ -568,16 +535,16 @@ export default function CityAdminDashboard() {
 
             {/* Stats Grid */}
             <div className={`grid grid-cols-1 md:grid-cols-2 ${Object.keys(deviceConfidences).length > 0 ? 'lg:grid-cols-7' : 'lg:grid-cols-6'} gap-6`}>
-                <StatCard icon={Wifi} label={t('total_devices')} value={city.total_devices.toString()} subtitle={`${city.online_devices} ${t('online')} · ${city.total_devices - city.online_devices} ${t('offline')}`} color="text-blue-600" />
-                <StatCard icon={MapPin} label={t('city_wards')} value={city.wards.length.toString()} subtitle={t('all_monitored')} color="text-green-600" />
-                <StatCard icon={AlertTriangle} label={t('active_alerts')} value={city.total_alerts.toString()} subtitle={city.total_alerts > 0 ? t('threshold_violations') : t('all_clear')} color="text-orange-600" />
-                <StatCard icon={TrendingUp} label={t('avg_aqi')} value={city.avg_aqi.toString()} subtitle={aqiLabel(city.avg_aqi)} color={aqiColor(city.avg_aqi)} />
-                <StatCard icon={Flame} label="Carbon Footprint" value={`${city.city_carbon_footprint.toLocaleString()} kg`} subtitle="CO₂e Total Est." color="text-green-600" />
-                <StatCard icon={BrainCircuit} label="Drift Score" value={city.drift_intelligence_score?.toString() || '0'} subtitle="Residual Avg" color="text-indigo-600" />
+                <MetricCard icon={Wifi} label={t('total_devices')} value={city.total_devices.toString()} subtitle={`${city.online_devices} ${t('online')} · ${city.total_devices - city.online_devices} ${t('offline')}`} color="text-blue-600" />
+                <MetricCard icon={MapPin} label={t('city_wards')} value={city.wards.length.toString()} subtitle={t('all_monitored')} color="text-green-600" />
+                <MetricCard icon={AlertTriangle} label={t('active_alerts')} value={city.total_alerts.toString()} subtitle={city.total_alerts > 0 ? t('threshold_violations') : t('all_clear')} color="text-orange-600" />
+                <MetricCard icon={TrendingUp} label={t('avg_aqi')} value={city.avg_aqi.toString()} subtitle={aqiLabel(city.avg_aqi)} color={aqiColor(city.avg_aqi)} />
+                <MetricCard icon={Flame} label="Carbon Footprint" value={`${city.city_carbon_footprint.toLocaleString()} kg`} subtitle="CO₂e Total Est." color="text-green-600" />
+                <MetricCard icon={BrainCircuit} label="Drift Score" value={city.drift_intelligence_score?.toString() || '0'} subtitle="Residual Avg" color="text-indigo-600" />
 
                 {/* Average Sensor Confidence */}
                 {Object.keys(deviceConfidences).length > 0 && (
-                    <StatCard
+                    <MetricCard
                         icon={BarChart3}
                         label={t('sensor_confidence')}
                         value={`${Math.round(Object.values(deviceConfidences).reduce((sum, c) => sum + c.confidence_score, 0) / Object.keys(deviceConfidences).length * 100)}%`}
@@ -597,29 +564,27 @@ export default function CityAdminDashboard() {
                 )}
             </div>
 
+            {/* City-wide carbon impact calculator (C2) */}
+            <CarbonImpactCalculator />
+
             {/* Map + Ward Selector */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Heatmap */}
-                <div className="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
-                    <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">{t('city_aqi_heatmap')}</h2>
-                    <div className="relative w-full h-96 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-900">
-                        {!mapInitialized && mapContainerRef.current && (
-                            <div className="absolute inset-0 flex items-center justify-center z-10 bg-gray-100 dark:bg-gray-900 rounded-lg pointer-events-none">
+                {/* Heatmap — self-start so tall ward panel doesn't leave empty space under the map */}
+                <div className="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-4 self-start w-full">
+                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">{t('city_aqi_heatmap')}</h2>
+                    <div className="relative w-full aspect-[4/3] min-h-[320px] max-h-[520px] rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-900">
+                        {!mapInitialized && (
+                            <div className="absolute inset-0 flex items-center justify-center z-10 bg-gray-100/90 dark:bg-gray-900/90 rounded-lg pointer-events-none">
                                 <div className="flex flex-col items-center gap-2">
-                                    <RefreshCw className="w-6 h-6 text-primary-600 animate-spin" />
+                                    <RefreshCw className="w-5 h-5 text-primary-600 animate-spin" />
                                     <span className="text-sm text-gray-500">{t('loading')} {t('city_aqi_heatmap')}...</span>
                                 </div>
                             </div>
                         )}
                         <div
                             ref={mapContainerRef}
-                            className="w-full h-full z-0"
-                            style={{
-                                minHeight: '384px',
-                                height: '384px',
-                                width: '100%',
-                                position: 'relative'
-                            }}
+                            className="absolute inset-0 z-0"
+                            style={{ width: '100%', height: '100%' }}
                         />
                         {/* Legend */}
                         <div className="absolute bottom-4 right-4 bg-white/95 dark:bg-gray-800/95 rounded-lg p-3 shadow-lg text-xs z-[1000]">
@@ -652,7 +617,7 @@ export default function CityAdminDashboard() {
                             {deviceConfidences[selectedWard.ward_id] && (
                                 <div className="mt-4 pt-4 border-t border-white/20">
                                     <div className="flex items-center justify-between mb-2">
-                                        <span className="text-xs font-semibold text-white/90">{t('sensor_confidence')}</span>
+                                        <span className="text-xs font-semibold text-white/90">Sensor Confidence</span>
                                         <span className={`text-xs font-bold px-2 py-1 rounded ${deviceConfidences[selectedWard.ward_id].confidence_score >= 0.8 ? 'bg-green-500/30 text-white' :
                                             deviceConfidences[selectedWard.ward_id].confidence_score >= 0.6 ? 'bg-yellow-500/30 text-white' :
                                                 'bg-red-500/30 text-white'
@@ -801,21 +766,6 @@ export default function CityAdminDashboard() {
                     </AreaChart>
                 </ResponsiveContainer>
             </div>
-        </div>
-    );
-}
-
-function StatCard({ icon: Icon, label, value, subtitle, color }: any) {
-    return (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
-            <div className="flex items-center justify-between mb-4">
-                <div className={`p-3 rounded-lg bg-gray-100 dark:bg-gray-700 ${color}`}>
-                    <Icon className="w-6 h-6" />
-                </div>
-            </div>
-            <p className="text-sm text-gray-600 dark:text-gray-400">{label}</p>
-            <p className={`text-2xl font-bold mt-1 ${color}`}>{value}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{subtitle}</p>
         </div>
     );
 }
