@@ -3,7 +3,7 @@ import PageHeading from '@/components/shared/PageHeading';
  * City Admin - Ward Analytics Page
  * Fetches correlated ward data from simulation engine
  */
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Legend } from 'recharts';
 import { MapPin, RefreshCw } from 'lucide-react';
 import { ML_BASE } from '../../config/api';
@@ -40,37 +40,38 @@ export default function WardAnalyticsPage() {
     const [trends, setTrends] = useState<Record<string, string | number>[]>([]);
     const [loading, setLoading] = useState(true);
 
-    const fetchData = useCallback(async () => {
-        try {
-            const [wardsRes, trendsRes] = await Promise.all([
-                fetch(`${ML_BASE}/simulate/city`),
-                fetch(`${ML_BASE}/simulate/ward_trends`),
-            ]);
-
-            if (wardsRes.ok) {
-                const data = await wardsRes.json();
-                setWards(data.wards);
-                if (!selected) setSelected(data.wards[0]);
-                else {
-                    const updated = data.wards.find((w: WardState) => w.ward_id === selected.ward_id);
-                    if (updated) setSelected(updated);
+    const [error, setError] = useState('');
+    useEffect(() => {
+        const controller = new AbortController();
+        let timer: ReturnType<typeof setTimeout>;
+        const refresh = async () => {
+            try {
+                const options = { signal: controller.signal };
+                const [city, trend] = await Promise.all([
+                    fetch(`${ML_BASE}/simulate/city`, options),
+                    fetch(`${ML_BASE}/simulate/ward_trends`, options),
+                ]);
+                if (!city.ok) throw new Error('Ward data is unavailable. Retrying…');
+                const { wards: next }: { wards: WardState[] } = await city.json();
+                if (!Array.isArray(next)) throw new Error('Invalid ward data. Retrying…');
+                setWards(next);
+                setSelected(previous => next.find(w => w.ward_id === previous?.ward_id) ?? next[0] ?? null);
+                setTrends(trend.ok ? await trend.json() : []);
+                setError(trend.ok ? '' : 'Ward trends are unavailable. Retrying…');
+            } catch (err) {
+                if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Ward data unavailable.');
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                    timer = setTimeout(refresh, 2000);
                 }
             }
-
-            if (trendsRes.ok) setTrends(await trendsRes.json());
-        } catch (e) {
-            console.error('Ward analytics fetch failed:', e);
-        } finally {
-            setLoading(false);
-        }
-    }, [selected]);
-
-    useEffect(() => {
-        fetchData();
-        const interval = setInterval(fetchData, 2000);
-        return () => clearInterval(interval);
+        };
+        void refresh();
+        return () => { controller.abort(); clearTimeout(timer); };
     }, []);
 
+    if (!loading && !selected) return <p role="status">{error || 'No wards are reporting yet.'}</p>;
     if (loading || !selected) {
         return (
             <div className="flex items-center justify-center py-20">
@@ -87,6 +88,7 @@ export default function WardAnalyticsPage() {
                 description="Detailed per-ward emission and air quality analysis — powered by simulation engine"
             />
 
+            {error && <p role="status">{error}</p>}
             {/* Ward Selector Row */}
             <div className="flex gap-3 flex-wrap">
                 {wards.map(w => (
@@ -155,7 +157,7 @@ export default function WardAnalyticsPage() {
                         <Tooltip contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: 'none', borderRadius: '8px', color: '#fff' }} />
                         <Legend />
                         {wards.map((w, i) => (
-                            <Line key={w.name} type="monotone" dataKey={w.name} stroke={COLORS[i]} strokeWidth={2} dot={false} />
+                            <Line key={w.name} type="monotone" dataKey={w.name} stroke={COLORS[i % COLORS.length]} strokeWidth={2} dot={false} />
                         ))}
                     </LineChart>
                 </ResponsiveContainer>

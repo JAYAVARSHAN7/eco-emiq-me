@@ -1,3 +1,4 @@
+import { authenticate } from '@/config/auth';
 /**
  * Login Page
  * User authentication with email and password + demo quick-login
@@ -77,40 +78,25 @@ export default function LoginPage() {
         return <Navigate to={dashboardPath} replace />;
     }
 
-    const doLogin = async (emailVal: string) => {
-        setError('');
-        setLoading(true);
-        await new Promise((resolve) => setTimeout(resolve, 600));
-
-        const names: Record<string, { first: string; last: string }> = {
-            'city@demo.com': { first: 'John', last: 'Doe' },
-            'generator@demo.com': { first: 'Priya', last: 'Patel' },
-            'industry@demo.com': { first: 'Anand', last: 'Kumar' },
-        };
-
-        const n = names[emailVal] ?? { first: 'Demo', last: 'User' };
-
-        const demoUser = {
-            id: '123',
-            email: emailVal,
-            firstName: n.first,
-            lastName: n.last,
-            role: emailVal.includes('generator')
-                ? ('generator_owner' as const)
-                : emailVal.includes('industry')
-                  ? ('industry_owner' as const)
-                  : ('city_admin' as const),
-        };
-
+    const openDemo = (account: (typeof DEMO_ACCOUNTS)[number]) => {
+        const demoUser = { id: `demo-${account.role}`, email: account.email, firstName: 'Demo', lastName: 'User', role: account.role };
         setAuth(demoUser, 'demo-access-token', 'demo-refresh-token');
-
-        navigate(dashboardRoutes[demoUser.role]);
-        setLoading(false);
+        navigate(dashboardRoutes[account.role]);
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        await doLogin(email);
+        setError('');
+        setLoading(true);
+        try {
+            const session = await authenticate('login', { email: email.trim(), password });
+            setAuth(session.user, session.accessToken, session.refreshToken);
+            navigate(dashboardRoutes[session.user.role]);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Sign-in failed.');
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -141,7 +127,7 @@ export default function LoginPage() {
                             <button
                                 key={acc.email}
                                 type="button"
-                                onClick={() => doLogin(acc.email)}
+                                onClick={() => openDemo(acc)}
                                 disabled={loading}
                                 className={`group relative flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 rounded-xl border bg-gradient-to-br p-3 sm:p-3.5 text-left transition-all duration-200 min-h-[72px] sm:min-h-0 active:scale-[0.98] lg:hover:-translate-y-0.5 lg:hover:shadow-lg disabled:opacity-50 disabled:active:scale-100 touch-manipulation ${acc.accent}`}
                             >
@@ -226,7 +212,7 @@ export default function LoginPage() {
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             className="w-full pl-10 pr-4 py-3.5 text-base sm:text-sm bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all touch-manipulation"
-                            placeholder="Any password in demo"
+                            placeholder="Enter your password"
                             required
                         />
                     </div>

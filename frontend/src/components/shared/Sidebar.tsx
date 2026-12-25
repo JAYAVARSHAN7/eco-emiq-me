@@ -19,7 +19,7 @@ import {
     Users,
 } from 'lucide-react';
 
-export default function Sidebar({ isOpen, onToggle: _onToggle }: { isOpen: boolean; onToggle: () => void }) {
+export default function Sidebar({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => void }) {
     const { user } = useAuthStore();
     const { t } = useLanguage();
     const location = useLocation();
@@ -58,7 +58,7 @@ export default function Sidebar({ isOpen, onToggle: _onToggle }: { isOpen: boole
 
     return (
         <aside
-            className={`fixed left-0 top-0 h-screen bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 transition-all duration-300 z-30 ${isOpen ? 'w-64' : 'w-20'
+            className={`fixed left-0 top-0 h-screen bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 transition-all duration-300 z-30 ${isOpen ? 'w-64' : 'hidden md:block md:w-20'
                 }`}
         >
             {/* Logo */}
@@ -78,6 +78,9 @@ export default function Sidebar({ isOpen, onToggle: _onToggle }: { isOpen: boole
                         <Link
                             key={item.path}
                             to={item.path}
+                            aria-label={item.label}
+                            aria-current={isActive ? 'page' : undefined}
+                            onClick={() => { if (!window.matchMedia('(min-width: 768px)').matches) onToggle(); }}
                             className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${isActive
                                 ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
                                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'

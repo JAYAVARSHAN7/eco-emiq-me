@@ -30,10 +30,11 @@ export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
     const badge = user ? getRoleBadge(user.role) : null;
 
     return (
-        <nav className="h-16 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 flex items-center justify-between sticky top-0 z-20">
+        <nav className="h-16 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-2 sm:px-6 flex items-center justify-between sticky top-0 z-20">
             {/* Left Section */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1 sm:gap-4">
                 <button
+                    aria-label="Toggle navigation"
                     onClick={onMenuClick}
                     className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
                 >
@@ -52,7 +53,7 @@ export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
             </div>
 
             {/* Right Section */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1 sm:gap-4">
                 {/* Language Switcher */}
                 <div className="flex items-center bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
                     <button
@@ -70,7 +71,7 @@ export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
                 </div>
 
                 {/* User Menu */}
-                <div className="flex items-center gap-3 px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer transition-colors border border-transparent hover:border-gray-200 dark:hover:border-gray-600">
+                <div className="hidden sm:flex items-center px-2">
                     <div className="w-8 h-8 bg-primary-100 dark:bg-primary-900 rounded-full flex items-center justify-center">
                         <User className="w-4 h-4 text-primary-600 dark:text-primary-400" />
                     </div>

@@ -1,3 +1,4 @@
+import { authenticate } from '@/config/auth';
 /**
  * Register Page
  * New user registration — matches LoginPage visual language
@@ -14,7 +15,6 @@ import {
     Mail,
     Lock,
     AlertCircle,
-    Building2,
     Zap,
     Factory,
     User,
@@ -46,16 +46,6 @@ const ACCOUNT_TYPES = [
         selected: 'border-violet-500 ring-2 ring-violet-500/25 bg-violet-50 dark:bg-violet-950/40',
         iconColor: 'text-violet-500',
     },
-    {
-        value: 'city_admin',
-        label: 'City Admin',
-        shortLabel: 'City',
-        description: 'Ward analytics & policy',
-        icon: Building2,
-        accent: 'from-amber-500/20 to-orange-500/10 border-amber-500/30',
-        selected: 'border-amber-500 ring-2 ring-amber-500/25 bg-amber-50 dark:bg-amber-950/40',
-        iconColor: 'text-amber-500',
-    },
 ] as const;
 
 const FEATURES = [
@@ -81,7 +71,7 @@ export default function RegisterPage() {
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
-    const { isAuthenticated, user } = useAuthStore();
+    const { isAuthenticated, user, setAuth } = useAuthStore();
     const navigate = useNavigate();
 
     if (isAuthenticated) {
@@ -108,10 +98,12 @@ export default function RegisterPage() {
 
         setLoading(true);
         try {
-            await new Promise((resolve) => setTimeout(resolve, 900));
-            navigate('/login');
-        } catch {
-            setError('Registration failed. Please try again.');
+            const { email, password, firstName, lastName, role } = formData;
+            const session = await authenticate('register', { email: email.trim(), password, firstName: firstName.trim(), lastName: lastName.trim(), role });
+            setAuth(session.user, session.accessToken, session.refreshToken);
+            navigate(dashboardRoutes[session.user.role]);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Registration failed.');
         } finally {
             setLoading(false);
         }
