@@ -2,18 +2,24 @@ import { useState, useEffect } from 'react';
 import { Accessibility, Type, Contrast, EyeOff, LayoutGrid, MousePointer2, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+const defaults = {
+    highContrast: false,
+    largeText: false,
+    increasedSpacing: false,
+    dyslexiaFont: false,
+    largeCursor: false,
+    pauseAnimations: false,
+};
+
 const AccessibilityWidget = () => {
     const [isOpen, setIsOpen] = useState(false);
     const [settings, setSettings] = useState(() => {
-        const saved = localStorage.getItem('accessibility-settings');
-        return saved ? JSON.parse(saved) : {
-            highContrast: false,
-            largeText: false,
-            increasedSpacing: false,
-            dyslexiaFont: false,
-            largeCursor: false,
-            pauseAnimations: false,
-        };
+        try {
+            const saved = localStorage.getItem('accessibility-settings');
+            return saved ? { ...defaults, ...JSON.parse(saved) } as typeof defaults : defaults;
+        } catch {
+            return defaults;
+        }
     });
 
     useEffect(() => {
@@ -43,18 +49,11 @@ const AccessibilityWidget = () => {
     }, [settings]);
 
     const toggleSetting = (key: keyof typeof settings) => {
-        setSettings((prev: any) => ({ ...prev, [key]: !prev[key] }));
+        setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
     };
 
     const resetSettings = () => {
-        setSettings({
-            highContrast: false,
-            largeText: false,
-            increasedSpacing: false,
-            dyslexiaFont: false,
-            largeCursor: false,
-            pauseAnimations: false,
-        });
+        setSettings(defaults);
     };
 
     const tools = [
@@ -64,7 +63,7 @@ const AccessibilityWidget = () => {
         { key: 'dyslexiaFont', label: 'Dyslexia Friendly', icon: <Type size={20} /> },
         { key: 'largeCursor', label: 'Large Cursor', icon: <MousePointer2 size={20} /> },
         { key: 'pauseAnimations', label: 'Pause Animations', icon: <EyeOff size={20} /> },
-    ];
+    ] as const;
 
     return (
         <div className="fixed bottom-6 right-6 z-[9999] flex flex-col items-end">

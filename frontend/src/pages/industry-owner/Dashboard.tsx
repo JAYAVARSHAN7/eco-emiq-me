@@ -1,3 +1,4 @@
+import MetricCard from '@/components/shared/MetricCard';
 /**
  * Industry Owner Dashboard
  * Multi-device monitoring with compliance tracking and anomaly detection
@@ -177,16 +178,16 @@ export default function IndustryOwnerDashboard() {
 
             {/* Stats */}
             <div className={`grid grid-cols-1 md:grid-cols-2 ${Object.keys(deviceConfidences).length > 0 ? 'lg:grid-cols-7' : 'lg:grid-cols-6'} gap-6`}>
-                <StatCard icon={Building} label="Total Devices" value={devices.length.toString()} color="text-blue-600" badge="Active" />
-                <StatCard icon={CheckCircle} label="Compliant" value={compliant.toString()} color="text-green-600" badge={`${Math.round((compliant / devices.length) * 100)}%`} />
-                <StatCard icon={AlertTriangle} label="Anomalies" value={visibleAnomalies.length.toString()} color="text-orange-600" badge="Last 30d" />
-                <StatCard icon={Users} label="Employees" value="24" color="text-purple-600" badge="Registered" />
-                <StatCard icon={Flame} label="Carbon Footprint" value={`${parseFloat((devices.reduce((acc, d) => acc + d.carbon_footprint, 0) / devices.length).toFixed(2))} g`} color="text-green-600" badge="Avg Chamber CO₂e" />
-                <StatCard icon={BrainCircuit} label="Drift Score" value={`${parseFloat((devices.reduce((acc, d) => acc + d.drift_intelligence_score, 0) / devices.length).toFixed(2))}`} color="text-indigo-600" badge="Residual Avg" />
+                <MetricCard icon={Building} label="Total Devices" value={devices.length.toString()} color="text-blue-600" badge="Active" />
+                <MetricCard icon={CheckCircle} label="Compliant" value={compliant.toString()} color="text-green-600" badge={`${Math.round((compliant / devices.length) * 100)}%`} />
+                <MetricCard icon={AlertTriangle} label="Anomalies" value={visibleAnomalies.length.toString()} color="text-orange-600" badge="Last 30d" />
+                <MetricCard icon={Users} label="Employees" value="24" color="text-purple-600" badge="Registered" />
+                <MetricCard icon={Flame} label="Carbon Footprint" value={`${parseFloat((devices.reduce((acc, d) => acc + d.carbon_footprint, 0) / devices.length).toFixed(2))} g`} color="text-green-600" badge="Avg Chamber CO₂e" />
+                <MetricCard icon={BrainCircuit} label="Drift Score" value={`${parseFloat((devices.reduce((acc, d) => acc + d.drift_intelligence_score, 0) / devices.length).toFixed(2))}`} color="text-indigo-600" badge="Residual Avg" />
 
                 {/* Average Sensor Confidence */}
                 {Object.keys(deviceConfidences).length > 0 && (
-                    <StatCard
+                    <MetricCard
                         icon={AlertTriangle}
                         label="Sensor Confidence"
                         value={`${Math.round(Object.values(deviceConfidences).reduce((sum, c) => sum + c.confidence_score, 0) / Object.keys(deviceConfidences).length * 100)}%`}
@@ -333,19 +334,6 @@ export default function IndustryOwnerDashboard() {
                     </div>
                 </div>
             )}
-        </div>
-    );
-}
-
-function StatCard({ icon: Icon, label, value, color, badge }: any) {
-    return (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
-            <div className="flex items-center justify-between mb-4">
-                <div className={`p-3 rounded-lg bg-gray-100 dark:bg-gray-700 ${color}`}><Icon className="w-6 h-6" /></div>
-                <span className="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded-full font-medium">{badge}</span>
-            </div>
-            <p className="text-sm text-gray-600 dark:text-gray-400">{label}</p>
-            <p className={`text-2xl font-bold mt-1 ${color}`}>{value}</p>
         </div>
     );
 }

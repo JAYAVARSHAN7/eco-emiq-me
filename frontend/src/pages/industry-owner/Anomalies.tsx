@@ -1,3 +1,4 @@
+import type { WardHourlyReading, WardMeasurements } from '@/types/measurements';
 /**
  * Industry Owner - Anomalies Page
  * Uses ML Isolation Forest model for anomaly detection on industrial emission data
@@ -25,6 +26,12 @@ interface AnomalyResult {
 }
 
 // Industrial chambers mapped to wards
+interface IndustrialTrendPoint extends WardHourlyReading {
+    ind_pm25: number;
+    ind_co: number;
+    threshold: number;
+}
+
 const CHAMBERS = [
     { chamber: 'Boiler Unit A', ward_id: 'porur', factor: 1.2 },
     { chamber: 'Exhaust Line B', ward_id: 't_nagar', factor: 0.9 },
@@ -34,7 +41,7 @@ const CHAMBERS = [
 
 export default function AnomaliesPage() {
     const [anomalies, setAnomalies] = useState<AnomalyResult[]>([]);
-    const [hourlyData, setHourlyData] = useState<any[]>([]);
+    const [hourlyData, setHourlyData] = useState<IndustrialTrendPoint[]>([]);
     const [loading, setLoading] = useState(true);
     const [lastScan, setLastScan] = useState(new Date());
     const [dismissed, setDismissed] = useState<string[]>([]);
@@ -43,7 +50,7 @@ export default function AnomaliesPage() {
         try {
             // Step 1: Fetch current ward data for each chamber
             const wardIds = [...new Set(CHAMBERS.map(c => c.ward_id))];
-            const wardData: Record<string, any> = {};
+            const wardData: Partial<Record<string, WardMeasurements>> = {};
 
             for (const wid of wardIds) {
                 const res = await fetch(`${ML_BASE}/simulate/ward/${wid}`);
@@ -110,8 +117,8 @@ export default function AnomaliesPage() {
             // Step 3: Fetch hourly trend for the main industrial ward
             const hourlyRes = await fetch(`${ML_BASE}/simulate/ward_hourly/porur?hours=24`);
             if (hourlyRes.ok) {
-                const raw = await hourlyRes.json();
-                setHourlyData(raw.map((point: any) => ({
+                const raw: WardHourlyReading[] = await hourlyRes.json();
+                setHourlyData(raw.map((point) => ({
                     ...point,
                     // Industrial multiplier
                     ind_pm25: Math.round(point.pm25 * 1.3 * 10) / 10,

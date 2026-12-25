@@ -1,3 +1,4 @@
+import MetricCard from '@/components/shared/MetricCard';
 /**
  * City Admin Dashboard
  * Fetches ALL data from the physics-based simulation engine (ML API)
@@ -57,7 +58,7 @@ interface WardState {
     wind_speed: number;
     devices: number;
     online_devices: number;
-    alerts: any[];
+    alerts: unknown[];
     risk_level: string;
     traffic_load: number;
     sensor_confidence?: SensorConfidence;
@@ -73,7 +74,7 @@ interface CitySnapshot {
     city_carbon_footprint: number;
     drift_intelligence_score: number;
     wards: WardState[];
-    alerts: any[];
+    alerts: unknown[];
 }
 
 interface HourlyPoint {
@@ -90,7 +91,7 @@ export default function CityAdminDashboard() {
     const [hourlyTrend, setHourlyTrend] = useState<HourlyPoint[]>([]);
     const [lastUpdated, setLastUpdated] = useState(new Date());
     const [refreshing, setRefreshing] = useState(false);
-    const [forecast, setForecast] = useState<any[]>([]);
+    const [forecast, setForecast] = useState<{ time: string; aqi: number }[]>([]);
     const [deviceConfidences, setDeviceConfidences] = useState<Record<string, SensorConfidence>>({});
     const [connectionError, setConnectionError] = useState('');
     const mapRef = useRef<L.Map | null>(null);
@@ -167,7 +168,7 @@ export default function CityAdminDashboard() {
                 const fData = await forecastRes.json();
                 setForecast([
                     { time: 'Now', aqi: Math.round(fData.current_aqi) },
-                    ...fData.forecasts.map((f: any) => ({ time: `+${f.hour}h`, aqi: Math.round(f.aqi) }))
+                    ...fData.forecasts.map((f: { hour: number; aqi: number }) => ({ time: `+${f.hour}h`, aqi: Math.round(f.aqi) }))
                 ]);
             }
 
@@ -534,16 +535,16 @@ export default function CityAdminDashboard() {
 
             {/* Stats Grid */}
             <div className={`grid grid-cols-1 md:grid-cols-2 ${Object.keys(deviceConfidences).length > 0 ? 'lg:grid-cols-7' : 'lg:grid-cols-6'} gap-6`}>
-                <StatCard icon={Wifi} label={t('total_devices')} value={city.total_devices.toString()} subtitle={`${city.online_devices} ${t('online')} · ${city.total_devices - city.online_devices} ${t('offline')}`} color="text-blue-600" />
-                <StatCard icon={MapPin} label={t('city_wards')} value={city.wards.length.toString()} subtitle={t('all_monitored')} color="text-green-600" />
-                <StatCard icon={AlertTriangle} label={t('active_alerts')} value={city.total_alerts.toString()} subtitle={city.total_alerts > 0 ? t('threshold_violations') : t('all_clear')} color="text-orange-600" />
-                <StatCard icon={TrendingUp} label={t('avg_aqi')} value={city.avg_aqi.toString()} subtitle={aqiLabel(city.avg_aqi)} color={aqiColor(city.avg_aqi)} />
-                <StatCard icon={Flame} label="Carbon Footprint" value={`${city.city_carbon_footprint.toLocaleString()} kg`} subtitle="CO₂e Total Est." color="text-green-600" />
-                <StatCard icon={BrainCircuit} label="Drift Score" value={city.drift_intelligence_score?.toString() || '0'} subtitle="Residual Avg" color="text-indigo-600" />
+                <MetricCard icon={Wifi} label={t('total_devices')} value={city.total_devices.toString()} subtitle={`${city.online_devices} ${t('online')} · ${city.total_devices - city.online_devices} ${t('offline')}`} color="text-blue-600" />
+                <MetricCard icon={MapPin} label={t('city_wards')} value={city.wards.length.toString()} subtitle={t('all_monitored')} color="text-green-600" />
+                <MetricCard icon={AlertTriangle} label={t('active_alerts')} value={city.total_alerts.toString()} subtitle={city.total_alerts > 0 ? t('threshold_violations') : t('all_clear')} color="text-orange-600" />
+                <MetricCard icon={TrendingUp} label={t('avg_aqi')} value={city.avg_aqi.toString()} subtitle={aqiLabel(city.avg_aqi)} color={aqiColor(city.avg_aqi)} />
+                <MetricCard icon={Flame} label="Carbon Footprint" value={`${city.city_carbon_footprint.toLocaleString()} kg`} subtitle="CO₂e Total Est." color="text-green-600" />
+                <MetricCard icon={BrainCircuit} label="Drift Score" value={city.drift_intelligence_score?.toString() || '0'} subtitle="Residual Avg" color="text-indigo-600" />
 
                 {/* Average Sensor Confidence */}
                 {Object.keys(deviceConfidences).length > 0 && (
-                    <StatCard
+                    <MetricCard
                         icon={BarChart3}
                         label={t('sensor_confidence')}
                         value={`${Math.round(Object.values(deviceConfidences).reduce((sum, c) => sum + c.confidence_score, 0) / Object.keys(deviceConfidences).length * 100)}%`}
@@ -765,21 +766,6 @@ export default function CityAdminDashboard() {
                     </AreaChart>
                 </ResponsiveContainer>
             </div>
-        </div>
-    );
-}
-
-function StatCard({ icon: Icon, label, value, subtitle, color }: any) {
-    return (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
-            <div className="flex items-center justify-between mb-4">
-                <div className={`p-3 rounded-lg bg-gray-100 dark:bg-gray-700 ${color}`}>
-                    <Icon className="w-6 h-6" />
-                </div>
-            </div>
-            <p className="text-sm text-gray-600 dark:text-gray-400">{label}</p>
-            <p className={`text-2xl font-bold mt-1 ${color}`}>{value}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{subtitle}</p>
         </div>
     );
 }

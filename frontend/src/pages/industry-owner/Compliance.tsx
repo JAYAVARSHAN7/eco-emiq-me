@@ -1,3 +1,4 @@
+import type { WardMeasurements } from '@/types/measurements';
 /**
  * Industry Owner - Compliance Page
  * CPCB/SPCB regulatory compliance tracking with real emission data from simulation engine
@@ -55,7 +56,7 @@ export default function CompliancePage() {
         try {
             // Fetch ward data for each chamber's associated ward
             const wardIds = [...new Set(CHAMBER_WARD_MAP.map(c => c.ward_id))];
-            const wardData: Record<string, any> = {};
+            const wardData: Partial<Record<string, WardMeasurements>> = {};
 
             for (const wid of wardIds) {
                 const res = await fetch(`${ML_BASE}/simulate/ward/${wid}`);

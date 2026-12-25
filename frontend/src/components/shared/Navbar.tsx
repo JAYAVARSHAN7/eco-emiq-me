@@ -3,7 +3,7 @@
  * Top navigation bar with user profile, language switcher, and logout
  */
 
-import { useAuthStore } from '../../store/authStore';
+import { useAuthStore, type User as AuthUser } from '../../store/authStore';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Menu, LogOut, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -18,8 +18,8 @@ export default function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
         navigate('/login', { replace: true });
     };
 
-    const getRoleBadge = (role: string) => {
-        const badges: any = {
+    const getRoleBadge = (role: AuthUser['role']) => {
+        const badges = {
             generator_owner: { label: 'Generator Owner', color: 'bg-green-100 text-green-700' },
             industry_owner: { label: t('industry_owner'), color: 'bg-purple-100 text-purple-700' },
             city_admin: { label: t('city_admin'), color: 'bg-orange-100 text-orange-700' },

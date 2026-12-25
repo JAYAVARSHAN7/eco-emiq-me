@@ -1,3 +1,4 @@
+import PageHeading from '@/components/shared/PageHeading';
 /**
  * City Admin - Alerts Page
  * Fetches threshold-based alerts from simulation engine
@@ -86,12 +87,10 @@ export default function AlertsPage() {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between flex-wrap gap-3">
-                <div>
-                    <h1 className="text-3xl font-bold text-gray-900 dark:text-white">{t('alerts')}</h1>
-                    <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">
-                        {visible.length} {t('active_alerts')}
-                    </p>
-                </div>
+                <PageHeading
+                    title={t('alerts')}
+                    description={<>{visible.length} {t('active_alerts')}</>}
+                />
                 <div className="flex items-center gap-2">
                     {smsStatus && (
                         <span className="text-sm font-medium text-success-600 bg-success-50 px-3 py-1.5 rounded-lg animate-fade-in">

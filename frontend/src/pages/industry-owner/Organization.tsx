@@ -1,3 +1,4 @@
+import PageHeading from '@/components/shared/PageHeading';
 /**
  * Industry Owner - Organization Page
  * Manage organizational structure, employees, and device hierarchy
@@ -16,10 +17,10 @@ export default function OrganizationPage() {
     const { t } = useLanguage();
     return (
         <div className="space-y-6">
-            <div>
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-white">{t('organization')}</h1>
-                <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">{t('employees')} & {t('facilities')}</p>
-            </div>
+            <PageHeading
+                title={t('organization')}
+                description={<>{t('employees')} & {t('facilities')}</>}
+            />
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">

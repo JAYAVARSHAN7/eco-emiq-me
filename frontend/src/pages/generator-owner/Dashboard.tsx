@@ -1,3 +1,4 @@
+import MetricCard from '@/components/shared/MetricCard';
 /**
  * Generator Owner Dashboard
  * Monitoring view: live gases, charts, efficiency — controls live on /control
@@ -115,13 +116,13 @@ export default function GeneratorOwnerDashboard() {
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4">
-                <StatCard icon={Clock} label="Total Runtime" value={`${runtime}h`} status="running" color="text-blue-600" />
-                <StatCard icon={Zap} label="Emission Level" value={`${emission} ppm`} status={emission < 65 ? 'normal' : 'alert'} color={emColor} />
-                <StatCard icon={Zap} label="CO" value={`${co} ppm`} status="live" color="text-orange-600" />
-                <StatCard icon={Zap} label="PM2.5" value={`${pm25} µg/m³`} status="live" color="text-rose-600" />
-                <StatCard icon={Zap} label="NOx" value={`${nox} ppm`} status="live" color="text-amber-600" />
-                <StatCard icon={Flame} label="Carbon Footprint" value={`${carbonFootprint} g CO₂e`} status="tracking" color="text-green-600" />
-                <StatCard icon={BrainCircuit} label="Drift Score" value={driftScore.toString()} status="residual" color="text-indigo-600" />
+                <MetricCard icon={Clock} label="Total Runtime" value={`${runtime}h`} badgeTone="success" badge="running" color="text-blue-600" />
+                <MetricCard icon={Zap} label="Emission Level" value={`${emission} ppm`} badgeTone="success" badge={emission < 65 ? 'normal' : 'alert'} color={emColor} />
+                <MetricCard icon={Zap} label="CO" value={`${co} ppm`} badgeTone="success" badge="live" color="text-orange-600" />
+                <MetricCard icon={Zap} label="PM2.5" value={`${pm25} µg/m³`} badgeTone="success" badge="live" color="text-rose-600" />
+                <MetricCard icon={Zap} label="NOx" value={`${nox} ppm`} badgeTone="success" badge="live" color="text-amber-600" />
+                <MetricCard icon={Flame} label="Carbon Footprint" value={`${carbonFootprint} g CO₂e`} badgeTone="success" badge="tracking" color="text-green-600" />
+                <MetricCard icon={BrainCircuit} label="Drift Score" value={driftScore.toString()} badgeTone="success" badge="residual" color="text-indigo-600" />
             </div>
 
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
@@ -164,21 +165,6 @@ export default function GeneratorOwnerDashboard() {
                     </p>
                 </div>
             </div>
-        </div>
-    );
-}
-
-function StatCard({ icon: Icon, label, value, status, color }: any) {
-    return (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
-            <div className="flex items-center justify-between mb-4">
-                <div className={`p-3 rounded-lg bg-gray-100 dark:bg-gray-700 ${color}`}>
-                    <Icon className="w-6 h-6" />
-                </div>
-                <span className="text-xs px-2 py-1 bg-success-100 text-success-700 rounded-full uppercase font-medium">{status}</span>
-            </div>
-            <p className="text-sm text-gray-600 dark:text-gray-400">{label}</p>
-            <p className={`text-2xl font-bold mt-1 ${color}`}>{value}</p>
         </div>
     );
 }

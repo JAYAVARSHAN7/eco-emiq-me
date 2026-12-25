@@ -1,3 +1,4 @@
+import PageHeading from '@/components/shared/PageHeading';
 /**
  * City Admin – AI Predictions Page
  * Fetches REAL predictions from the ML API (FastAPI + trained sklearn models)
@@ -89,8 +90,8 @@ export default function PredictionsPage() {
 
             if (maintRes.ok) setMaintenance(await maintRes.json());
             if (modelsRes.ok) setModelInfo(await modelsRes.json());
-        } catch (e: any) {
-            setError(e.message || 'Failed to connect to ML API');
+        } catch (e) {
+            setError(e instanceof Error && e.message ? e.message : 'Failed to connect to ML API');
         } finally {
             setLoading(false);
         }
@@ -154,12 +155,10 @@ export default function PredictionsPage() {
         <div className="space-y-6">
             {/* Header */}
             <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold text-gray-900 dark:text-white">AI Predictions</h1>
-                    <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">
-                        72-hour air quality forecast powered by <strong>real trained ML models</strong>
-                    </p>
-                </div>
+                <PageHeading
+                    title="AI Predictions"
+                    description={<>72-hour air quality forecast powered by <strong>real trained ML models</strong></>}
+                />
                 <div className="flex items-center gap-3">
                     {lastUpdated && (
                         <span className="text-xs text-gray-400">

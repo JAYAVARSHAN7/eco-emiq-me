@@ -1,3 +1,4 @@
+import PageHeading from '@/components/shared/PageHeading';
 /**
  * Generator Owner – Performance Page
  */
@@ -21,10 +22,10 @@ const HOURLY = Array.from({ length: 24 }, (_, i) => ({
 export default function PerformancePage() {
     return (
         <div className="space-y-6">
-            <div>
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Performance Analytics</h1>
-                <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">Weekly and daily generator performance metrics</p>
-            </div>
+            <PageHeading
+                title="Performance Analytics"
+                description="Weekly and daily generator performance metrics"
+            />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 {[{ label: 'Avg Load', val: '79.7%', color: 'text-blue-600' }, { label: 'Avg Efficiency', val: '84.7%', color: 'text-success-600' }, { label: 'Total Fuel', val: '267 L', color: 'text-orange-600' }].map(m => (
                     <div key={m.label} className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
@@ -49,7 +50,7 @@ export default function PerformancePage() {
                 </ResponsiveContainer>
             </div>
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
-                <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">Today's Power Output (kW)</h2>
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">Today&apos;s Power Output (kW)</h2>
                 <ResponsiveContainer width="100%" height={200}>
                     <LineChart data={HOURLY}>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-gray-200 dark:stroke-gray-700" />

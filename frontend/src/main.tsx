@@ -10,7 +10,10 @@ import { LanguageProvider } from './contexts/LanguageContext';
  * path rewrites fail (Render Static Site returns empty bodies for /home, /login).
  * URLs look like https://emiq.onrender.com/#/login
  */
-ReactDOM.createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root');
+if (!root) throw new Error('EMIQ root element is missing');
+
+ReactDOM.createRoot(root).render(
     <React.StrictMode>
         <HashRouter>
             <LanguageProvider>

@@ -15,10 +15,18 @@ export interface UsbSensorData {
     temp?: number;
     humidity?: number;
     timestamp?: number;
-    [key: string]: any;
+    [key: string]: unknown;
 }
 
 export type UsbStatus = 'idle' | 'connecting' | 'connected' | 'error' | 'unsupported';
+
+interface SerialPort {
+    readable: ReadableStream<BufferSource> | null;
+    open(options: { baudRate: number }): Promise<void>;
+    close(): Promise<void>;
+}
+
+type SerialNavigator = Navigator & { serial?: { requestPort(): Promise<SerialPort> } };
 
 export function useUsbConnection() {
     const [status, setStatus] = useState<UsbStatus>(() =>
@@ -27,12 +35,13 @@ export function useUsbConnection() {
     const [data, setData] = useState<UsbSensorData | null>(null);
     const [error, setError] = useState<string | null>(null);
 
-    const portRef = useRef<any>(null);
+    const portRef = useRef<SerialPort | null>(null);
     const readerRef = useRef<ReadableStreamDefaultReader<string> | null>(null);
     const abortRef = useRef<AbortController | null>(null);
 
     const connect = useCallback(async (baudRate = 115200) => {
-        if (!('serial' in navigator)) {
+        const { serial } = navigator as SerialNavigator;
+        if (!serial) {
             setStatus('unsupported');
             setError('Web Serial API is not supported in this browser. Use Chrome or Edge.');
             return;
@@ -43,7 +52,7 @@ export function useUsbConnection() {
             setError(null);
 
             // Prompt user to select a serial port
-            const port = await (navigator as any).serial.requestPort();
+            const port = await serial.requestPort();
             await port.open({ baudRate });
             portRef.current = port;
             setStatus('connected');
@@ -54,7 +63,10 @@ export function useUsbConnection() {
 
             // Stream reader: decode UTF-8 text line by line
             const decoder = new TextDecoderStream();
-            port.readable.pipeTo(decoder.writable, { signal: abort.signal }).catch(() => { });
+            if (!port.readable) throw new Error('Serial port has no readable stream');
+            void port.readable.pipeTo(decoder.writable, { signal: abort.signal }).catch(() => {
+                // The reader handles stream errors and the abort signal handles teardown.
+            });
             const lineReader = decoder.readable
                 .pipeThrough(new TransformStream(new LineBreakTransformer()))
                 .getReader();
@@ -63,7 +75,7 @@ export function useUsbConnection() {
             // Read loop
             (async () => {
                 try {
-                    while (true) {
+                    while (!abort.signal.aborted) {
                         const { value, done } = await lineReader.read();
                         if (done) break;
                         if (!value) continue;
@@ -74,24 +86,24 @@ export function useUsbConnection() {
                             // Non-JSON lines (debug output etc.) are silently skipped
                         }
                     }
-                } catch (e: any) {
-                    if (e?.name !== 'AbortError') {
+                } catch (e) {
+                    if (!(e instanceof Error && e.name === 'AbortError')) {
                         console.error('USB read error:', e);
-                        setError('Serial read error: ' + (e?.message ?? e));
+                        setError('Serial read error: ' + (e instanceof Error ? e.message : String(e)));
                     }
                 } finally {
                     setStatus('idle');
                     setData(null);
                 }
             })();
-        } catch (e: any) {
+        } catch (e) {
             console.error('USB connect error:', e);
             // User cancelled the port picker => don't show as error
-            if (e?.name === 'NotFoundError') {
+            if (e instanceof Error && e.name === 'NotFoundError') {
                 setStatus('idle');
             } else {
                 setStatus('error');
-                setError(e?.message ?? 'Failed to connect to USB device');
+                setError(e instanceof Error ? e.message : 'Failed to connect to USB device');
             }
         }
     }, []);

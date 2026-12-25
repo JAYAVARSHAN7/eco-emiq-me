@@ -1,23 +1,26 @@
 import { useEffect, useState, useRef } from "react";
-import mqtt from "mqtt";
+import mqtt, { type MqttClient } from "mqtt";
 
 interface MqttData {
   ain0?: number;
   voltage?: number;
   nh3?: number;
   aqi?: number;
+  co?: number;
   co2?: number;
+  nox?: number;
+  pm25?: number;
   temp?: number;
   runtime?: number;
   timestamp?: number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export function useMqttConnection(autoConnect = false) {
   const [data, setData] = useState<MqttData | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
-  const clientRef = useRef<any>(null);
+  const clientRef = useRef<MqttClient | null>(null);
 
   const connect = async (brokerUrl = "ws://localhost:9001") => {
     if (clientRef.current) return;
@@ -34,7 +37,9 @@ export function useMqttConnection(autoConnect = false) {
         try {
           const parsed = JSON.parse(message.toString());
           setData({ ...parsed, timestamp: Date.now() });
-        } catch (e) {}
+        } catch {
+          // Skip messages that do not contain JSON sensor readings.
+        }
       });
       client.on("error", (err) => {
         console.error("MQTT Error:", err);
